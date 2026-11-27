@@ -1,12 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, User, ArrowRight, Search, X, Clock, Share2, Bookmark } from 'lucide-react';
+import { apiFetch } from '../utils/api';
 
-const Blog = () => {
-    const [selectedBlog, setSelectedBlog] = useState(null);
-    const [searchQuery, setSearchQuery] = useState('');
-
-    const blogs = [
+// Static fallback data — used when backend is unavailable
+const fallbackBlogs = [
         {
             id: 1,
             title: 'Beginners Guide to Stock Market Investing',
@@ -57,7 +55,25 @@ const Blog = () => {
             excerpt: 'Understanding Rupee Cost Averaging and how Systematic Investment Plans beat market timing.',
             content: 'Systematic Investment Plans (SIPs) are the secret weapon of the disciplined investor. By investing a fixed amount regularly, you take advantage of market volatility through rupee cost averaging. When prices are low, you buy more units; when prices are high, you buy fewer. This article explains why SIPs are the most stress-free way to build a multi-million dollar portfolio without ever needing to "watch" the markets.'
         }
-    ];
+];
+
+const Blog = () => {
+    const [selectedBlog, setSelectedBlog] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [blogs, setBlogs] = useState(fallbackBlogs);
+    const [loading, setLoading] = useState(true);
+
+    // Try to fetch blogs from backend; fall back to static data on failure
+    useEffect(() => {
+        let cancelled = false;
+        apiFetch('/api/blogs').then((data) => {
+            if (!cancelled && data && Array.isArray(data)) {
+                setBlogs(data);
+            }
+            if (!cancelled) setLoading(false);
+        });
+        return () => { cancelled = true; };
+    }, []);
 
     const filteredBlogs = blogs.filter(b =>
         b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
